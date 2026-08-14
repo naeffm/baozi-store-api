@@ -1,37 +1,49 @@
 package com.baozi.baozi_store.controller;
 
+import com.baozi.baozi_store.dto.PedidoRequest;
+import com.baozi.baozi_store.dto.PedidoResponse;
+import com.baozi.baozi_store.dto.StatusUpdateRequest;
+import com.baozi.baozi_store.model.CanalPedido;
+import com.baozi.baozi_store.model.StatusPedido;
+import com.baozi.baozi_store.service.PedidoService;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.net.URI;
 import java.util.List;
-import com.baozi.baozi_store.model.Pedido;
-import com.baozi.baozi_store.repository.PedidoRepository;
 
 @RestController
 @RequestMapping("/pedidos")
 public class PedidoController {
 
-    private final PedidoRepository repository;
+    private final PedidoService service;
 
-    public PedidoController(PedidoRepository repository) {
-        this.repository = repository;
+    public PedidoController(PedidoService service) {
+        this.service = service;
     }
 
     @PostMapping
-    public Pedido criar(@RequestBody Pedido pedido) {
-        return repository.save(pedido);
+    public ResponseEntity<PedidoResponse> criar(@Valid @RequestBody PedidoRequest req) {
+        PedidoResponse criado = service.criar(req);
+        return ResponseEntity.created(URI.create("/pedidos/" + criado.id())).body(criado);
     }
 
     @GetMapping
-    public List<Pedido> listar() {
-        return repository.findAll();
+    public List<PedidoResponse> listar(
+            @RequestParam(name = "canalPedido", required = false) CanalPedido canal,
+            @RequestParam(required = false) StatusPedido status) {
+        return service.listar(canal, status);
     }
 
     @GetMapping("/{id}")
-    public Pedido buscar(@PathVariable Long id) {
-        return repository.findById(id).orElse(null);
+    public PedidoResponse buscar(@PathVariable Long id) {
+        return service.buscar(id);
     }
 
-    @DeleteMapping("/{id}")
-    public void deletar(@PathVariable Long id) {
-        repository.deleteById(id);
+    @PutMapping("/{id}/status")
+    public PedidoResponse alterarStatus(@PathVariable Long id,
+                                        @Valid @RequestBody StatusUpdateRequest req) {
+        return service.alterarStatus(id, req.status());
     }
 }
