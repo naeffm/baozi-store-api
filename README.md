@@ -4,7 +4,7 @@ API REST para gestão de pedidos de uma rede de food service com múltiplas unid
 desenvolvida em Java com Spring Boot. O sistema cobre catálogo, estoque por unidade,
 pedidos multicanal, pagamento (mock), fidelidade e promoções.
 
-Este projeto começou pequeno, como um trabalho da faculdade no começo não tinha quase
+Este projeto começou pequeno, como um trabalho da faculdade — no começo não tinha quase
 nada do que tem hoje. Quando precisei entregar um trabalho mais aprofundado, decidi partir
 dele e ir melhorando aos poucos, até chegar na API atual. O objetivo foi colocar em prática
 os conceitos que aprendi no curso.
@@ -13,7 +13,7 @@ os conceitos que aprendi no curso.
 
 ## 📋 Funcionalidades
 
-- Cadastro e login de usuários (senha com hash BCrypt)
+- Cadastro e login de usuários (senha com hash BCrypt) e autenticação por token
 - Perfis de acesso: `ADMIN`, `GERENTE`, `ATENDENTE`, `CLIENTE`
 - Gestão de categorias e produtos (catálogo)
 - Gestão de unidades e controle de estoque **por unidade**
@@ -27,6 +27,12 @@ os conceitos que aprendi no curso.
 
 ---
 
+## ✅ Requisitos
+
+- **JDK 21** instalado (`java -version` deve mostrar 21)
+- **Maven** — não é necessário instalar: o projeto já inclui o Maven Wrapper (`mvnw` / `mvnw.cmd`)
+- **Banco de dados** — não é necessário instalar nada: o H2 roda embutido, em memória
+
 ## 🛠️ Tecnologias
 
 | Camada | Tecnologia |
@@ -39,6 +45,71 @@ os conceitos que aprendi no curso.
 | Documentação | springdoc-openapi (Swagger UI) |
 | Criptografia de senha | spring-security-crypto (BCrypt) |
 | Build | Maven |
+
+---
+
+## ⚙️ Configuração e variáveis de ambiente
+
+A aplicação **não exige variáveis de ambiente** para rodar: usa banco H2 em memória e não
+depende de serviços externos ou segredos. Toda a configuração está em
+`src/main/resources/application.properties`.
+
+O arquivo `.env.example` na raiz documenta as variáveis **opcionais** (porta e banco) que o
+Spring Boot lê do sistema, caso você queira sobrescrever a configuração padrão sem editar o código.
+
+## 📦 Instalação de dependências
+
+As dependências são resolvidas automaticamente pelo Maven na primeira execução. Se quiser
+baixá-las e compilar antes:
+
+```bash
+./mvnw clean compile
+# no Windows:  mvnw.cmd clean compile
+```
+
+## 🗄️ Banco de dados e seed
+
+- O **schema** é criado automaticamente pelo Hibernate ao subir (`spring.jpa.hibernate.ddl-auto=update`).
+- O arquivo `src/main/resources/data.sql` popula um **seed** de exemplo (categorias, produtos,
+  unidades, estoque, usuários e uma promoção) automaticamente na inicialização.
+- Como o banco é em memória, os dados são recriados a cada restart.
+
+## ▶️ Como executar
+
+```bash
+# 1. Clonar o repositório
+git clone https://github.com/naeffm/baozi-store-api.git
+cd baozi-store-api
+
+# 2. Executar
+./mvnw spring-boot:run
+# no Windows:  mvnw.cmd spring-boot:run
+```
+
+A aplicação sobe em `http://localhost:8080`.
+
+## 📖 Como acessar a documentação (Swagger / OpenAPI)
+
+Com a aplicação rodando:
+
+- **Swagger UI:** `http://localhost:8080/swagger-ui.html` (rota: `/swagger-ui.html`)
+- **OpenAPI (JSON):** `http://localhost:8080/v3/api-docs`
+
+Para chamar endpoints protegidos no Swagger: faça `POST /login`, copie o `token` da resposta,
+clique em **Authorize** (topo da página) e cole o token.
+
+## 🧪 Como rodar os testes
+
+Os cenários de teste estão documentados em `docs/PLANO_DE_TESTES.md` (13 casos: 7 positivos e 6 negativos).
+
+**Opção 1 — Postman (coleção pronta):**
+1. Importe `postman/baozi-store.postman_collection.json` no Postman.
+2. Rode primeiro **Auth → Login (ADMIN)** (ela salva o token na variável `{{token}}` automaticamente).
+3. Use **Run collection** para executar todas as requisições na ordem (Auth → Produtos → Pedidos → Pagamento → Erros).
+
+**Opção 2 — Swagger:** faça login, autorize com o token e execute os endpoints manualmente.
+
+> Pré-condição: subir a API com o seed aplicado. Usuários: `admin@baozi.com` e `cliente@baozi.com` (senha `senha123`).
 
 ---
 
@@ -57,10 +128,11 @@ Estrutura de pastas:
 
 ```
 src/main/java/com/baozi/baozi_store/
-├── config/       # OpenAPI (Swagger) e PasswordEncoder (BCrypt)
+├── auth/         # autenticação por token (interceptor) e controle de acesso
+├── config/       # OpenAPI (Swagger), PasswordEncoder (BCrypt) e interceptors
 ├── controller/   # endpoints REST
 ├── dto/          # objetos de requisição e resposta
-├── exception/    # exceções e tratamento global de erros (404, 409, 401, 400)
+├── exception/    # exceções e tratamento global de erros (401, 403, 404, 409, 400)
 ├── model/        # entidades JPA e enums
 ├── repository/   # interfaces Spring Data JPA
 └── service/      # regras de negócio
@@ -75,36 +147,14 @@ Como o foco era aplicar os conceitos aprendidos no curso, tomei algumas decisõe
 
 ---
 
-## ▶️ Como executar
-
-**Pré-requisitos:** JDK 21 instalado.
-
-```bash
-# 1. Clonar o repositório
-git clone https://github.com/naeffm/baozi-store-api.git
-cd baozi-store-api
-
-# 2. Executar (usando o Maven Wrapper que já vem no projeto)
-./mvnw spring-boot:run
-# no Windows:  mvnw.cmd spring-boot:run
-```
-
-A aplicação sobe em `http://localhost:8080`.
-
-O banco é **em memória**, então os dados são recriados a cada inicialização. Um script de
-dados de exemplo (`src/main/resources/data.sql`) popula categorias, produtos, unidades,
-estoque, usuários e uma promoção automaticamente ao subir.
-
----
-
 ## 🔑 Acessos úteis
 
 | Recurso | URL |
 |---|---|
-| Swagger UI (documentação da API) | http://localhost:8080/swagger-ui.html |
+| Swagger UI | http://localhost:8080/swagger-ui.html |
 | Console do banco H2 | http://localhost:8080/h2-console |
 
-**Console H2** — use a JDBC URL `jdbc:h2:mem:baozidb`, usuário `sa`, sem senha.
+**Console H2** — JDBC URL `jdbc:h2:mem:baozidb`, usuário `sa`, sem senha.
 
 **Usuários de exemplo** (senha: `senha123`):
 
@@ -120,7 +170,7 @@ estoque, usuários e uma promoção automaticamente ao subir.
 | Método | Rota | Descrição |
 |---|---|---|
 | POST | `/usuarios` | Cadastro de usuário |
-| POST | `/login` | Autenticação |
+| POST | `/login` | Autenticação (retorna token) |
 | GET | `/categorias` · `/produtos` | Listagem do catálogo |
 | GET | `/unidades/{id}/cardapio` | Cardápio de uma unidade |
 | POST | `/estoque` | Cadastro de estoque por unidade |
@@ -137,10 +187,22 @@ A documentação completa e interativa de todos os endpoints está no **Swagger 
 
 ## 🔒 Segurança e LGPD
 
+- Autenticação por **token** emitido no login; rotas protegidas retornam **401** sem token
+- Autorização por perfil: operações administrativas exigem `ADMIN`/`GERENTE`, senão **403**
 - Senhas armazenadas apenas como **hash BCrypt** (nunca em texto puro)
 - DTOs de resposta **não expõem** a senha/hash do usuário
 - Programa de fidelidade exige **consentimento explícito**, que pode ser revogado
-- Códigos HTTP adequados a cada situação (401, 404, 409, 400)
+- Padrão de erro consistente em JSON (`timestamp`, `status`, `erro`, `mensagem`, `caminho`)
+
+---
+
+## 📎 Evidências
+
+- **Repositório:** https://github.com/naeffm/baozi-store-api
+- **Swagger local:** `http://localhost:8080/swagger-ui.html` (rota `/swagger-ui.html`)
+- **Coleção Postman:** [`postman/baozi-store.postman_collection.json`](postman/baozi-store.postman_collection.json)
+- **Plano de testes:** [`docs/PLANO_DE_TESTES.md`](docs/PLANO_DE_TESTES.md)
+- **DER (modelo do banco):** [`docs/DER.png`](docs/DER.png)
 
 ---
 
